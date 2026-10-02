@@ -13,9 +13,14 @@ A fast, no-nonsense macOS command-line tool that quits all running GUI applicati
 
 ## Set up a new Mac
 
-The bootstrap installs Homebrew, Git, GitHub CLI, uv, Node.js, Go, the latest
-uv-managed Python, the stable Rust toolchain, Napalm, Zed, Ghostty, and Slack.
-It also applies the preferred Dock layout.
+The bootstrap installs Homebrew, Git, Oh My Zsh, GitHub CLI, Node.js, Go, uv
+from Astral's official installer, the latest uv-managed Python, the stable Rust
+toolchain, Codex CLI, Pi coding agent, Grok Build, Napalm, Zed, Ghostty, and
+Slack. It also installs Tailscale from the Mac App Store and applies the
+preferred Dock layout.
+
+Shell paths for Homebrew, uv, and Cargo are written to `~/.zshenv`, which is
+sourced at the bottom of `~/.zshrc`.
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/bwghughes/napalm/master/setupmachine.sh)"
@@ -36,6 +41,21 @@ credentials:
 ```bash
 gh auth login
 gh auth setup-git
+```
+
+Then launch each coding tool and follow its sign-in flow:
+
+```bash
+codex
+pi
+grok
+```
+
+Open Tailscale after setup and sign in to your tailnet. Automatic installation
+requires the Mac App Store to be signed in; if it was skipped, run:
+
+```bash
+mas install 1475387142
 ```
 
 ## Install

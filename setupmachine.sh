@@ -15,6 +15,25 @@ log() {
   printf '\n\033[1;34m==>\033[0m %s\n' "$1"
 }
 
+ensure_line() {
+  local line="$1"
+  local file="$2"
+  touch "${file}"
+  if ! grep -Fqx "${line}" "${file}"; then
+    printf '\n%s\n' "${line}" >> "${file}"
+  fi
+}
+
+ensure_last_line() {
+  local line="$1"
+  local file="$2"
+  local temp_file="${file}.napalm.tmp"
+  touch "${file}"
+  grep -Fvx "${line}" "${file}" > "${temp_file}" || true
+  printf '\n%s\n' "${line}" >> "${temp_file}"
+  mv "${temp_file}" "${file}"
+}
+
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "This setup script only supports macOS." >&2
   exit 1
@@ -22,6 +41,12 @@ fi
 
 log "Installing Homebrew"
 if ! command -v brew >/dev/null 2>&1; then
+  # NONINTERACTIVE=1 makes the installer demand passwordless sudo, so cache credentials first.
+  echo "Administrator password required for Homebrew:"
+  sudo -v
+  (while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done) &
+  SUDO_KEEPALIVE_PID=$!
+  trap 'kill "${SUDO_KEEPALIVE_PID}" 2>/dev/null || true' EXIT
   NONINTERACTIVE=1 /bin/bash -c \
     "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
@@ -35,18 +60,52 @@ else
   exit 1
 fi
 
-BREW_SHELLENV='eval "$('"$(brew --prefix)"'/bin/brew shellenv)"'
-touch "${HOME}/.zprofile"
-if ! grep -Fq "${BREW_SHELLENV}" "${HOME}/.zprofile"; then
-  printf '\n%s\n' "${BREW_SHELLENV}" >> "${HOME}/.zprofile"
+log "Installing Git"
+brew update
+brew install git
+
+log "Installing Oh My Zsh"
+if [[ ! -d "${HOME}/.oh-my-zsh" ]]; then
+  KEEP_ZSHRC=yes sh -c \
+    "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
+    "" --unattended
 fi
 
+ZSH_ENV="${HOME}/.zshenv"
+ZSH_RC="${HOME}/.zshrc"
+ensure_line 'typeset -U path PATH' "${ZSH_ENV}"
+ensure_line 'eval "$('"$(brew --prefix)"'/bin/brew shellenv)"' "${ZSH_ENV}"
+ensure_line 'export ZSH="$HOME/.oh-my-zsh"' "${ZSH_RC}"
+ensure_line 'ZSH_THEME="${ZSH_THEME:-robbyrussell}"' "${ZSH_RC}"
+ensure_line '[[ -r "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"' "${ZSH_RC}"
+ensure_last_line '[[ -r "$HOME/.zshenv" ]] && source "$HOME/.zshenv"' "${ZSH_RC}"
+
 log "Installing command-line tools"
-brew update
-brew install git gh uv node go dockutil mole
+brew install gh node go dockutil mas mole
+
+log "Installing uv"
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="${HOME}/.local/bin:${PATH}"
+ensure_line 'export PATH="$HOME/.local/bin:$PATH"' "${ZSH_ENV}"
 
 log "Installing applications"
 brew install --cask zed ghostty slack
+
+log "Installing Tailscale from the Mac App Store"
+TAILSCALE_APP_ID="1475387142"
+if ! mas list | awk '{print $1}' | grep -qx "${TAILSCALE_APP_ID}"; then
+  if ! mas install "${TAILSCALE_APP_ID}"; then
+    printf '%s\n' \
+      "Tailscale could not be installed automatically." \
+      "Sign in to the Mac App Store, then run:" \
+      "  mas install ${TAILSCALE_APP_ID}" >&2
+  fi
+fi
+
+log "Installing AI coding tools"
+npm install --global @openai/codex
+npm install --global @earendil-works/pi-coding-agent --registry https://registry.npmjs.org/
+curl -fsSL https://x.ai/cli/install.sh | bash
 
 log "Installing the latest Python managed by uv"
 (cd / && uv python install --default)
@@ -58,6 +117,7 @@ if ! command -v rustup >/dev/null 2>&1; then
 fi
 # shellcheck disable=SC1091
 source "${HOME}/.cargo/env"
+ensure_line 'export PATH="$HOME/.cargo/bin:$PATH"' "${ZSH_ENV}"
 rustup update stable
 rustup default stable
 
@@ -106,6 +166,13 @@ printf '%s\n' \
   "  python3 --version" \
   "  rustc --version" \
   "  napalm --dry-run" \
+  "" \
+  "Sign in to the coding tools:" \
+  "  codex" \
+  "  pi" \
+  "  grok" \
+  "" \
+  "Open Tailscale and sign in to your tailnet." \
   "" \
   "Connect Git to GitHub:" \
   "  gh auth login" \
