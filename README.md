@@ -15,12 +15,18 @@ A fast, no-nonsense macOS command-line tool that quits all running GUI applicati
 
 The bootstrap installs Homebrew, Git, Oh My Zsh, GitHub CLI, Node.js, Go, uv
 from Astral's official installer, the latest uv-managed Python, the stable Rust
-toolchain, Codex CLI, Pi coding agent, Grok Build, Napalm, Zed, Ghostty, and
-Slack. It also installs Tailscale from the Mac App Store and applies the
-preferred Dock layout.
+toolchain, Antigravity CLI (`agy`), Codex CLI, Pi coding agent, Grok Build,
+Napalm, Zed, Ghostty, Rex (Superlogical), and Slack. It also installs Tailscale
+from the Mac App Store and applies the preferred Dock layout.
 
-Shell paths for Homebrew, uv, and Cargo are written to `~/.zshenv`, which is
-sourced at the bottom of `~/.zshrc`.
+Shell paths for Homebrew, uv/agy (`~/.local/bin`), and Cargo (`~/.cargo/bin`)
+are written to `~/.zshenv`, which is sourced at the bottom of `~/.zshrc`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bwghughes/napalm/master/setupmachine.sh | bash
+```
+
+Or with `/bin/bash -c`:
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/bwghughes/napalm/master/setupmachine.sh)"
@@ -32,8 +38,9 @@ To keep the current Dock layout:
 SKIP_DOCK=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/bwghughes/napalm/master/setupmachine.sh)"
 ```
 
-The script is safe to run again: existing tools are left in place, Rust is
-updated, and the Napalm checkout is fast-forwarded rather than replaced.
+The script is safe to run again: existing tools and applications are left in
+place, Rust is updated, Napalm is rebuilt and installed to `~/.cargo/bin/napalm`,
+and the Dock layout is applied via `dockutil`.
 
 After setup, authenticate with GitHub and configure Git to use those
 credentials:
@@ -46,6 +53,7 @@ gh auth setup-git
 Then launch each coding tool and follow its sign-in flow:
 
 ```bash
+agy
 codex
 pi
 grok
